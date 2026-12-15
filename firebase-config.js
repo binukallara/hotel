@@ -1,8 +1,9 @@
 // Paste your Firebase web app config here (Firebase console > Project settings > Your apps)
 export const firebaseConfig = {
-  apiKey: "PASTE_HERE",
-  authDomain: "PASTE_HERE",
-  projectId: "PASTE_HERE",
-  appId: "PASTE_HERE"
+  apiKey: "AIzaSyDGcIwwvP6glm0KCbPHIrphgb9yy3xd1Qg",
+  authDomain: "hotel-order-75db4.firebaseapp.com",
+  projectId: "hotel-order-75db4",
+  appId: "1:385298676524:web:01bdb151e7408a09804a89",
 };
-export const HOTEL_NAME = "HOTEL NAME";
+
+export const HOTEL_NAME = "MEHFIL RESTAURANT"; // ഇവിടെ നിങ്ങളുടെ ഹോട്ടലിന്റെ പേര് നൽകുക (ഉദാ: "Mehfil Hotel")
