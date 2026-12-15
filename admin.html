@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin</title><link rel="stylesheet" href="style.css"></head><body>
+<header><h1>Admin</h1></header><main>
+<h3>Add item</h3><form id="f" class="card"><div class="row"><input id="n" placeholder="Item name" required>
+<input id="pr" type="number" placeholder="Price ₹" required><input id="ph" type="file" accept="image/*"><button>Add item</button></div></form>
+<h3>Menu</h3><div id="items"></div><h3>Open tables</h3><div id="tables"></div></main><div id="receipt"></div>
+<script type="module">
+import {db,F,$,requireLogin,printBill} from "./common.js";
+const shrink=file=>new Promise(res=>{if(!file)return res('');const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{
+ const s=Math.min(1,320/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;
+ c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.7))};im.src=r.result};r.readAsDataURL(file)});
+const item=id=>F.doc(db,'items',id);
+window.upd=id=>F.updateDoc(item(id),{price:+$('#p'+id).value});
+window.tog=(id,v)=>F.updateDoc(item(id),{available:v});
+window.del=id=>confirm('Delete this item?')&&F.deleteDoc(item(id));
+let by={};
+window.bill=async t=>{printBill(t,by[t]);const b=F.writeBatch(db);by[t].forEach(o=>b.update(F.doc(db,'orders',o.id),{status:'paid'}));await b.commit()};
+requireLogin(()=>{
+ $('#f').onsubmit=async e=>{e.preventDefault();
+  await F.addDoc(F.collection(db,'items'),{name:$('#n').value,price:+$('#pr').value,available:true,photo:await shrink($('#ph').files[0])});e.target.reset()};
+ F.onSnapshot(F.collection(db,'items'),s=>{$('#items').innerHTML=s.docs.map(d=>{const i=d.data(),id=d.id;
+  return `<div class="item">${i.photo?`<img src="${i.photo}">`:'<div class="ph"></div>'}<div class="grow">${i.name}<br>₹ <input id="p${id}" type="number" value="${i.price}" style="width:90px"></div>
+  <div class="row"><button onclick="upd('${id}')">Save price</button><button class="alt" onclick="tog('${id}',${!i.available})">${i.available?'Hide':'Show'}</button>
+  <button class="bad" onclick="del('${id}')">Delete</button></div></div>`}).join('')});
+ F.onSnapshot(F.query(F.collection(db,'orders'),F.where('status','in',['new','preparing','ready'])),s=>{
+  by={};s.docs.forEach(d=>{const o={id:d.id,...d.data()};(by[o.table]=by[o.table]||[]).push(o)});
+  $('#tables').innerHTML=Object.entries(by).map(([t,l])=>`<div class="card"><b>Table ${t}</b> — ₹${l.reduce((a,o)=>a+o.total,0)}
+  <div class="row"><button onclick="bill('${t}')">Print bill &amp; close</button></div></div>`).join('')||'<p>No open tables.</p>'});
+});
+</script></body></html>

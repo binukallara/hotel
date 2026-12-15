@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Order food</title><link rel="stylesheet" href="style.css"></head><body>
+<header><h1>Menu</h1><span id="tb"></span></header><main id="menu"></main>
+<div class="bar"><span id="sum">Total ₹0</span><button id="go">Place order</button></div><div style="height:70px"></div>
+<script type="module">
+import {db,F,$} from "./common.js";
+const p=new URLSearchParams(location.search);
+let table=p.get('table')||localStorage.table||prompt('Table number (staff)');
+if(table)localStorage.table=table;
+$('#tb').innerHTML=`Table ${table||'?'} <button class="alt" id="ch">change</button>`;
+$('#ch').onclick=()=>{delete localStorage.table;location='index.html'};
+let items=[],cart={};
+const total=()=>items.reduce((a,i)=>a+i.price*(cart[i.id]||0),0);
+function draw(){$('#menu').innerHTML=items.map(i=>`<div class="item">${i.photo?`<img src="${i.photo}">`:'<div class="ph"></div>'}
+<div class="grow">${i.name}<div class="price">₹${i.price}</div></div>
+<div class="qty"><button class="alt" data-id="${i.id}" data-d="-1">−</button><b>${cart[i.id]||0}</b><button data-id="${i.id}" data-d="1">+</button></div></div>`).join('');
+ $('#sum').textContent='Total ₹'+total()}
+$('#menu').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ cart[b.dataset.id]=Math.max(0,(cart[b.dataset.id]||0)+ +b.dataset.d);draw()};
+$('#go').onclick=async()=>{
+ const lines=items.filter(i=>cart[i.id]>0).map(i=>({name:i.name,price:i.price,qty:cart[i.id]}));
+ if(!lines.length)return alert('Add at least one item');
+ try{await F.addDoc(F.collection(db,'orders'),{table:String(table),lines,total:total(),status:'new',time:Date.now()});
+  alert('Order sent to kitchen! Total ₹'+total());cart={};draw()}catch(e){alert('Could not send order')}};
+F.onSnapshot(F.query(F.collection(db,'items'),F.where('available','==',true)),s=>{
+ items=s.docs.map(d=>({id:d.id,...d.data()}));draw()});
+</script></body></html>

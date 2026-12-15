@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kitchen</title><link rel="stylesheet" href="style.css"></head><body>
+<header><h1>Kitchen</h1><button id="snd" class="alt">Turn on sound</button></header><main id="list"></main>
+<script type="module">
+import {db,F,$,requireLogin} from "./common.js";
+let ctx,orders=[];
+$('#snd').onclick=()=>{ctx=new AudioContext();$('#snd').textContent='Sound on'};
+function beep(){if(!ctx)return;[0,.25].forEach(t=>{const o=ctx.createOscillator(),g=ctx.createGain();
+ o.frequency.value=880;g.gain.value=.4;o.connect(g);g.connect(ctx.destination);o.start(ctx.currentTime+t);o.stop(ctx.currentTime+t+.18)})}
+setInterval(()=>{if(orders.some(o=>o.status==='new'))beep()},2500); // rings until accepted
+window.st=(id,status)=>F.updateDoc(F.doc(db,'orders',id),{status});
+requireLogin(()=>F.onSnapshot(F.query(F.collection(db,'orders'),F.where('status','in',['new','preparing'])),s=>{
+ orders=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.time-b.time);
+ $('#list').innerHTML=orders.map(o=>`<div class="card ${o.status}"><b>Table ${o.table}</b> · ${new Date(o.time).toLocaleTimeString()}
+ ${o.lines.map(l=>`<div>${l.qty} × ${l.name}</div>`).join('')}
+ <div class="row"><button onclick="st('${o.id}','${o.status==='new'?'preparing':'ready'}')">${o.status==='new'?'Accept':'Ready'}</button></div></div>`).join('')||'<p>No open orders.</p>'}));
+</script></body></html>

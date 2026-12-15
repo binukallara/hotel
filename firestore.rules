@@ -1,0 +1,8 @@
+rules_version = '2';
+service cloud.firestore { match /databases/{db}/documents {
+  // Put your staff/admin login emails here
+  function staff(){ return request.auth != null && request.auth.token.email in ['admin@yourhotel.com','kitchen@yourhotel.com']; }
+  match /items/{i}  { allow read: if true; allow write: if staff(); }
+  match /orders/{o} { allow create: if request.resource.data.status == 'new' && request.resource.data.lines.size() <= 50;
+                      allow read, update: if staff(); }
+}}
