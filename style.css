@@ -15,3 +15,5 @@ button{background:var(--acc);color:#fff;border:0;cursor:pointer}button.alt{backg
 @media print{body>*:not(#receipt){display:none!important}
 #receipt{display:block;width:72mm;font:12px monospace;color:#000;background:#fff}
 #receipt .r{display:flex;justify-content:space-between}}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;white-space:nowrap}.tabs button{flex:none}
+textarea{font:inherit;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}

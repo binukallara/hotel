@@ -21,3 +21,8 @@ Your site: `https://USERNAME.github.io/REPO/`
 Use Capacitor with `"server": {"url": "https://USERNAME.github.io/REPO/index.html"}` (see Capacitor docs), or just open the link in Chrome > Add to Home screen.
 
 Note: order totals are calculated in the customer's browser; fine for a dining-room setup, as staff see the items on the bill.
+
+## v2 additions
+Categories + search, order notes, live status on customer phone, Malayalam/English switch, daily report, table move,
+WhatsApp bill, QR generator, decimal prices (2.25), currency selector (admin header, applies to whole site).
+**Re-publish `firestore.rules`** after updating (new `settings` rule and order status read).
