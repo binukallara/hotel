@@ -26,3 +26,9 @@ Note: order totals are calculated in the customer's browser; fine for a dining-r
 Categories + search, order notes, live status on customer phone, Malayalam/English switch, daily report, table move,
 WhatsApp bill, QR generator, decimal prices (2.25), currency selector (admin header, applies to whole site).
 **Re-publish `firestore.rules`** after updating (new `settings` rule and order status read).
+
+## v3 additions
+Order cancel (customer while "new"; kitchen/admin any time), out-of-stock toggle in kitchen, call waiter / need water
+(shown on `waiter.html` with sound, plus "ready to serve" list), history by date range + CSV download (opens in Excel),
+kitchen KOT print, installable app (PWA: open site in Chrome > Add to Home screen), customer rating & comments (shown in admin).
+**Re-publish `firestore.rules`** (new `calls` and `feedback` rules). Add the waiters' login emails to the rules list too.

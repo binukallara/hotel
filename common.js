@@ -27,3 +27,5 @@ export function printBill(table,orders){const {rows,total}=bill(orders);
   window.print();}
 export function waText(table,orders){const {rows,total}=bill(orders);
   return `*${HOTEL_NAME}*\nTable ${table}\n`+rows.map(l=>`${l.name} x${l.qty} = ${money(l.price*l.qty)}`).join('\n')+`\n*Total: ${money(total)}*\nThank you!`}
+
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');

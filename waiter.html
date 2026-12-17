@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Waiter</title><link rel="stylesheet" href="style.css"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0f766e"></head><body>
+<header><h1>Waiter</h1><button id="snd" class="alt">Turn on sound</button></header>
+<main><h3>Calls</h3><div id="calls"></div><h3>Ready to serve</h3><div id="ready"></div></main>
+<script type="module">
+import {db,F,$,esc,requireLogin} from "./common.js";
+let ctx,nc=0,nr=0;
+$('#snd').onclick=()=>{ctx=new AudioContext();$('#snd').textContent='Sound on'};
+setInterval(()=>{if(!ctx||!(nc+nr))return;const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=660;g.gain.value=.4;
+ o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.3)},3000);
+window.done=id=>F.updateDoc(F.doc(db,'calls',id),{done:true});
+window.served=id=>F.updateDoc(F.doc(db,'orders',id),{served:true});
+requireLogin(()=>{
+ F.onSnapshot(F.query(F.collection(db,'calls'),F.where('done','==',false)),s=>{nc=s.size;
+  $('#calls').innerHTML=s.docs.map(d=>{const c=d.data();return `<div class="card new"><b>Table ${esc(c.table)}</b> — ${c.type==='water'?'Needs water':'Calls waiter'}
+  <div class="row"><button onclick="done('${d.id}')">Done</button></div></div>`}).join('')||'<p>No calls.</p>'});
+ F.onSnapshot(F.query(F.collection(db,'orders'),F.where('status','==','ready')),s=>{
+  const l=s.docs.filter(d=>!d.data().served);nr=l.length;
+  $('#ready').innerHTML=l.map(d=>{const o=d.data();return `<div class="card"><b>Table ${esc(o.table)}</b>
+  ${o.lines.map(x=>`<div>${x.qty} × ${esc(x.name)}</div>`).join('')}<div class="row"><button onclick="served('${d.id}')">Served</button></div></div>`}).join('')||'<p>Nothing ready.</p>'});
+});
+</script></body></html>

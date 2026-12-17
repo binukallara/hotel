@@ -1,6 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Kitchen</title><link rel="stylesheet" href="style.css"></head><body>
-<header><h1>Kitchen</h1><button id="snd" class="alt">Turn on sound</button></header><main id="list"></main>
+<title>Kitchen</title><link rel="stylesheet" href="style.css"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0f766e"></head><body>
+<header><h1>Kitchen</h1><button id="snd" class="alt">Turn on sound</button></header>
+<main><div id="list"></div><h3>Out of stock (tap to toggle)</h3><div id="stock" class="row"></div></main><div id="receipt"></div>
 <script type="module">
 import {db,F,$,esc,requireLogin} from "./common.js";
 let ctx,orders=[];
@@ -8,11 +9,22 @@ $('#snd').onclick=()=>{ctx=new AudioContext();$('#snd').textContent='Sound on'};
 function beep(){if(!ctx)return;[0,.25].forEach(t=>{const o=ctx.createOscillator(),g=ctx.createGain();
  o.frequency.value=880;g.gain.value=.4;o.connect(g);g.connect(ctx.destination);o.start(ctx.currentTime+t);o.stop(ctx.currentTime+t+.18)})}
 setInterval(()=>{if(orders.some(o=>o.status==='new'))beep()},2500); // rings until accepted
-window.st=(id,status)=>F.updateDoc(F.doc(db,'orders',id),{status});
-requireLogin(()=>F.onSnapshot(F.query(F.collection(db,'orders'),F.where('status','in',['new','preparing'])),s=>{
+const st=(id,status)=>F.updateDoc(F.doc(db,'orders',id),{status});
+window.st=st;
+window.cx=id=>confirm('Cancel this order?')&&st(id,'cancelled');
+window.kot=id=>{const o=orders.find(x=>x.id===id);
+ $('#receipt').innerHTML=`<h2 style="margin:0">TABLE ${esc(o.table)}</h2><div>${new Date(o.time).toLocaleTimeString()}</div><hr>
+ ${o.lines.map(l=>`<div style="font-size:16px"><b>${l.qty} x</b> ${esc(l.name)}</div>`).join('')}${o.note?`<hr><b>NOTE:</b> ${esc(o.note)}`:''}`;print()};
+requireLogin(()=>{
+ F.onSnapshot(F.query(F.collection(db,'orders'),F.where('status','in',['new','preparing'])),s=>{
  orders=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.time-b.time);
  $('#list').innerHTML=orders.map(o=>`<div class="card ${o.status}"><b>Table ${esc(o.table)}</b> · ${new Date(o.time).toLocaleTimeString()}
  ${o.lines.map(l=>`<div>${l.qty} × ${esc(l.name)}</div>`).join('')}
  ${o.note?`<div style="color:var(--bad);margin-top:6px"><b>Note:</b> ${esc(o.note)}</div>`:''}
- <div class="row"><button onclick="st('${o.id}','${o.status==='new'?'preparing':'ready'}')">${o.status==='new'?'Accept':'Mark as Ready'}</button></div></div>`).join('')||'<p>No open orders.</p>'}));
+ <div class="row"><button onclick="st('${o.id}','${o.status==='new'?'preparing':'ready'}')">${o.status==='new'?'Accept':'Mark as Ready'}</button>
+ <button class="alt" onclick="kot('${o.id}')">Print KOT</button><button class="bad" onclick="cx('${o.id}')">Cancel</button></div></div>`).join('')||'<p>No open orders.</p>'});
+ F.onSnapshot(F.collection(db,'items'),s=>{$('#stock').innerHTML=s.docs.map(d=>{const i=d.data();
+  return `<button class="${i.soldOut?'bad':'alt'}" data-id="${d.id}" data-v="${!i.soldOut}">${esc(i.name)}${i.soldOut?' — sold out':''}</button>`}).join('')});
+ $('#stock').onclick=e=>{const b=e.target.closest('button');if(b)F.updateDoc(F.doc(db,'items',b.dataset.id),{soldOut:b.dataset.v==='true'})};
+});
 </script></body></html>

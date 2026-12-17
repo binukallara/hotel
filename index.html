@@ -1,16 +1,16 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Order food</title><link rel="stylesheet" href="style.css"></head><body>
+<title>Order food</title><link rel="stylesheet" href="style.css"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0f766e"></head><body>
 <header><h1>Menu</h1><span><button class="alt" id="lg"></button> <span id="tb"></span></span></header>
 <div class="tabs" id="tabs"></div>
 <main><input id="q" style="width:100%"><div id="menu"></div>
-<textarea id="note" rows="2" style="width:100%;margin-top:10px" maxlength="200"></textarea><div id="sts"></div></main>
+<textarea id="note" rows="2" style="width:100%;margin-top:10px" maxlength="200"></textarea><div id="sts"></div><div id="fb"></div><div class="row" id="calls"><button class="alt" data-t="waiter" id="cw"></button><button class="alt" data-t="water" id="cwt"></button></div></main>
 <div class="bar"><span id="sum"></span><button id="go"></button></div><div style="height:70px"></div>
 <script type="module">
 import {db,F,$,esc,money,watchCurrency} from "./common.js";
-const T={en:{all:'All',search:'Search food',note:'Special instructions (less spicy, parcel...)',total:'Total',go:'Place order',sw:'മലയാളം',
- st:{new:'Order sent',preparing:'Kitchen accepted',ready:'Ready!',paid:'Completed'}},
- ml:{all:'എല്ലാം',search:'ഭക്ഷണം തിരയുക',note:'പ്രത്യേക നിർദ്ദേശങ്ങൾ (എരിവ് കുറവ്, പാഴ്സൽ...)',total:'ആകെ',go:'ഓർഡർ ചെയ്യുക',sw:'English',
- st:{new:'ഓർഡർ അയച്ചു',preparing:'കിച്ചൻ സ്വീകരിച്ചു',ready:'തയ്യാർ!',paid:'പൂർത്തിയായി'}}};
+const T={en:{all:'All',search:'Search food',note:'Special instructions (less spicy, parcel...)',total:'Total',go:'Place order',sw:'മലയാളം',waiter:'Call waiter',water:'Need water',cancel:'Cancel order',sold:'Sold out',rate:'How was the food?',send:'Send',thanks:'Thank you!',comment:'Comment (optional)',
+ st:{new:'Order sent',preparing:'Kitchen accepted',ready:'Ready!',paid:'Completed',cancelled:'Cancelled'}},
+ ml:{all:'എല്ലാം',search:'ഭക്ഷണം തിരയുക',note:'പ്രത്യേക നിർദ്ദേശങ്ങൾ (എരിവ് കുറവ്, പാഴ്സൽ...)',total:'ആകെ',go:'ഓർഡർ ചെയ്യുക',sw:'English',waiter:'വെയിറ്ററെ വിളിക്കുക',water:'വെള്ളം വേണം',cancel:'ഓർഡർ റദ്ദാക്കുക',sold:'തീർന്നു',rate:'ഭക്ഷണം എങ്ങനെയുണ്ടായിരുന്നു?',send:'അയക്കുക',thanks:'നന്ദി!',comment:'അഭിപ്രായം (ഐച്ഛികം)',
+ st:{new:'ഓർഡർ അയച്ചു',preparing:'കിച്ചൻ സ്വീകരിച്ചു',ready:'തയ്യാർ!',paid:'പൂർത്തിയായി',cancelled:'റദ്ദാക്കി'}}};
 let lang=localStorage.lang||'en',cat='',items=[],cart={},sts={};
 const t=()=>T[lang], nm=i=>lang==='ml'&&i.nameMl?i.nameMl:i.name;
 const p=new URLSearchParams(location.search);
@@ -19,30 +19,44 @@ if(table)localStorage.table=table;
 $('#tb').innerHTML=`Table ${esc(table||'?')} <button class="alt" id="ch">⟲</button>`;
 $('#ch').onclick=()=>{delete localStorage.table;location='index.html'};
 $('#lg').onclick=()=>{lang=lang==='en'?'ml':'en';localStorage.lang=lang;draw()};
-const total=()=>Math.round(items.reduce((a,i)=>a+i.price*(cart[i.id]||0),0)*100)/100;
+const total=()=>Math.round(items.reduce((a,i)=>a+i.price*(i.soldOut?0:cart[i.id]||0),0)*100)/100;
 function draw(){
  const cats=[...new Set(items.map(i=>i.cat).filter(Boolean))];
  $('#tabs').innerHTML=['',...cats].map(c=>`<button class="${c===cat?'':'alt'}" data-c="${esc(c)}">${c?esc(c):t().all}</button>`).join('');
  const q=$('#q').value.toLowerCase();
  $('#menu').innerHTML=items.filter(i=>(!cat||i.cat===cat)&&(i.name+' '+(i.nameMl||'')).toLowerCase().includes(q)).map(i=>`<div class="item">
  ${i.photo?`<img src="${i.photo}">`:'<div class="ph"></div>'}<div class="grow">${esc(nm(i))}<div class="price">${money(i.price)}</div></div>
- <div class="qty"><button class="alt" data-id="${i.id}" data-d="-1">−</button><b>${cart[i.id]||0}</b><button data-id="${i.id}" data-d="1">+</button></div></div>`).join('');
+ ${i.soldOut?`<b style="color:var(--bad)">${t().sold}</b>`:`<div class="qty"><button class="alt" data-id="${i.id}" data-d="-1">−</button><b>${cart[i.id]||0}</b><button data-id="${i.id}" data-d="1">+</button></div>`}</div>`).join('');
  $('#sum').textContent=t().total+' '+money(total());
- $('#q').placeholder=t().search;$('#note').placeholder=t().note;$('#go').textContent=t().go;$('#lg').textContent=t().sw;showSt()}
+ $('#q').placeholder=t().search;$('#note').placeholder=t().note;$('#go').textContent=t().go;$('#lg').textContent=t().sw;$('#cw').textContent=t().waiter;$('#cwt').textContent=t().water;showSt()}
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b){cat=b.dataset.c;draw()}};
 $('#q').oninput=draw;
 $('#menu').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  cart[b.dataset.id]=Math.max(0,(cart[b.dataset.id]||0)+ +b.dataset.d);draw()};
-function showSt(){$('#sts').innerHTML=Object.values(sts).filter(o=>o.status!=='paid').map(o=>`<div class="card"><b>${money(o.total)}</b> · ${o.lines.map(l=>l.qty+'× '+esc(l.name)).join(', ')}
- <div class="price">${t().st[o.status]||''}</div></div>`).join('')}
-function sub(id){F.onSnapshot(F.doc(db,'orders',id),s=>{if(s.exists())sts[id]=s.data();showSt()})}
+function showSt(){
+ const all=Object.values(sts);
+ $('#sts').innerHTML=all.filter(o=>!['paid','cancelled'].includes(o.status)).map(o=>`<div class="card"><b>${money(o.total)}</b> · ${o.lines.map(l=>l.qty+'× '+esc(l.name)).join(', ')}
+ <div class="price">${t().st[o.status]||''}</div>${o.status==='new'?`<div class="row"><button class="bad" data-x="${o.id}">${t().cancel}</button></div>`:''}</div>`).join('');
+ const fbd=JSON.parse(localStorage.fb||'[]'),o=all.find(o=>['ready','paid'].includes(o.status)&&!fbd.includes(o.id)),key=o?o.id+lang:'';
+ if(key!==fbKey){fbKey=key;rating=0;$('#fb').innerHTML=o?`<div class="card"><b>${t().rate}</b><div class="row">${[1,2,3,4,5].map(n=>`<button class="alt" data-s="${n}">${n}★</button>`).join('')}</div>
+ <input id="fc" placeholder="${t().comment}" style="width:100%;margin-top:8px" maxlength="300"><div class="row"><button data-o="${o.id}">${t().send}</button></div></div>`:''}}
+function sub(id){F.onSnapshot(F.doc(db,'orders',id),s=>{if(s.exists())sts[id]={id,...s.data()};showSt()})}
 JSON.parse(localStorage.mine||'[]').slice(-3).forEach(sub);
 $('#go').onclick=async()=>{
- const lines=items.filter(i=>cart[i.id]>0).map(i=>({name:i.name,price:i.price,qty:cart[i.id]}));
+ const lines=items.filter(i=>cart[i.id]>0&&!i.soldOut).map(i=>({name:i.name,price:i.price,qty:cart[i.id]}));
  if(!lines.length)return alert('Add at least one item');
  try{const r=await F.addDoc(F.collection(db,'orders'),{table:String(table).slice(0,10),lines,total:total(),note:$('#note').value.trim().slice(0,200),status:'new',time:Date.now()});
   const m=JSON.parse(localStorage.mine||'[]');m.push(r.id);localStorage.mine=JSON.stringify(m.slice(-5));sub(r.id);
   cart={};$('#note').value='';draw()}catch(e){alert('Could not send order')}};
 F.onSnapshot(F.query(F.collection(db,'items'),F.where('available','==',true)),s=>{items=s.docs.map(d=>({id:d.id,...d.data()}));draw()});
+let fbKey='',rating=0;
+$('#sts').onclick=e=>{const b=e.target.closest('[data-x]');if(b&&confirm(t().cancel+'?'))F.updateDoc(F.doc(db,'orders',b.dataset.x),{status:'cancelled'})};
+$('#fb').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.s){rating=+b.dataset.s;$('#fb').querySelectorAll('[data-s]').forEach(x=>x.className=+x.dataset.s<=rating?'':'alt');return}
+ if(b.dataset.o){if(!rating)return;const o=sts[b.dataset.o];
+  await F.addDoc(F.collection(db,'feedback'),{orderId:b.dataset.o,table:o.table,rating,comment:$('#fc').value.trim().slice(0,300),time:Date.now()});
+  const f=JSON.parse(localStorage.fb||'[]');f.push(b.dataset.o);localStorage.fb=JSON.stringify(f.slice(-20));fbKey='x';alert(t().thanks);showSt()}};
+$('#calls').onclick=async e=>{const b=e.target.closest('button');if(!b||b.disabled)return;b.disabled=true;setTimeout(()=>b.disabled=false,30000);
+ await F.addDoc(F.collection(db,'calls'),{table:String(table).slice(0,10),type:b.dataset.t,done:false,time:Date.now()});alert(t().thanks)};
 watchCurrency(draw);
 </script></body></html>
